@@ -154,7 +154,7 @@ object VoiceTests {
         equal("Azərbaycan dili", VoiceCatalog.title("az_AZ"), "Azerbaijani underscore locale display title")
         equal(listOf("phone"), VoiceCatalog.options("az-AZ", ling).map { it.id }, "Azerbaijani uses phone TTS unless a supported cloud voice is configured")
         equal(listOf("phone"), VoiceCatalog.options("az_AZ", ling).map { it.id }, "Azerbaijani underscore locale uses phone TTS")
-        check(VoiceCatalog.sample("az").startsWith("Hamınıza təşəkkür edirəm."), "Azerbaijani sample")
+        equal("Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək.", VoiceCatalog.sample("az"), "Azerbaijani sample")
         equal("ja", VoiceCatalog.mingLanguage("ja"), "language_id")
         equal(null, VoiceCatalog.mingLanguage("zh-CN"), "Chinese needs none")
         equal(listOf("cloud:Kore", "cloud:Aoede", "cloud:Charon", "cloud:Puck", "phone"), VoiceCatalog.options("zh-CN", openrouter).map { it.id }, "Gemini's")
