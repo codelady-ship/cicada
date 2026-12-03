@@ -112,32 +112,52 @@ enum Recognition {
         return ns.domain == "LiveSubsSpeech" && [2, 3, 4].contains(ns.code)
     }
 
+    static func supportsOnDevice(_ locale: String) async -> Bool {
+        if host != nil { return true }
+        if cloudOnly { return false }
+        if !legacy, #available(macOS 26, *) {
+            return await AssetInventory.status(forModules: [Analyzer.module(locale)]) != .unsupported
+        }
+        return LegacyStream.onDevice(locale)
+    }
+
     static func installedLocales() async -> Set<String> {
-        if cloudOnly { return Set(sourceLanguages.map(\.locale)) }
+        if cloudOnly { return Set(sourceLanguages.map(\\.locale)) }
+        let local: Set<String>
         if !legacy, #available(macOS 26, *) {
             let installed = dictationModel ? await DictationTranscriber.installedLocales : await SpeechTranscriber.installedLocales
-            return Set(installed.map { $0.identifier(.bcp47) })
+            local = Set(installed.map { $0.identifier(.bcp47) })
+        } else {
+            local = Set(sourceLanguages.map(\\.locale).filter { LegacyStream.onDevice($0) })
         }
-        return Set(sourceLanguages.map(\.locale).filter { LegacyStream.onDevice($0) })
+        return cloudHear == nil ? local : local.union(sourceLanguages.map(\\.locale))
     }
 
     static func status(_ locale: String) async -> ModelStatus {
         if host != nil || cloudOnly { return .installed }
+        if !(await supportsOnDevice(locale)) { return cloudHear == nil ? .unsupported : .installed }
         if !legacy, #available(macOS 26, *) {
             switch await AssetInventory.status(forModules: [Analyzer.module(locale)]) {
             case .installed: return .installed
-            case .unsupported: return .unsupported
+            case .unsupported: return cloudHear == nil ? .unsupported : .installed
             default: return .downloadable
             }
         }
-        return LegacyStream.onDevice(locale) ? .installed : .downloadable
+        return .installed
     }
 
     static func install(_ locale: String, progress: @MainActor (Progress) -> Void = { _ in }) async throws {
         if host != nil || cloudOnly { return }
+        if !(await supportsOnDevice(locale)) {
+            if cloudHear != nil { return }
+            throw unsupported(locale)
+        }
         if !legacy, #available(macOS 26, *) {
             let t = Analyzer.module(locale)
-            if await AssetInventory.status(forModules: [t]) == .unsupported { throw unsupported(locale) }
+            if await AssetInventory.status(forModules: [t]) == .unsupported {
+                if cloudHear != nil { return }
+                throw unsupported(locale)
+            }
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
                 await progress(request.progress)
                 try await request.downloadAndInstall()
@@ -145,7 +165,6 @@ enum Recognition {
             return
         }
         guard dictationEnabled else { throw dictationOff }
-        if !LegacyStream.onDevice(locale) { throw addToDictation(locale) }
     }
 
     static func reservedLocales() async -> [String] {
