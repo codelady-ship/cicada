@@ -397,7 +397,7 @@ class Hearing(Base):
         for reported in ("az-AZ", "az-Latn", "Azerbaijani", "azeri", "Azəri", "aze", "azj"):
             self.assertEqual("az", support.normalize(reported, "en"), reported)
         self.assertEqual("azb", support.normalize("azb", "en"))
-        self.assertEqual("en", support.normalize("not-a-language", "en"))
+        self.assertEqual("en", support.normalize("unknown-language", "en"))
         self.assertEqual("Azerbaijani", support.english_name("az"))
         self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
         self.assertEqual([], voicemod.voices("az-AZ"))
