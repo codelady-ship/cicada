@@ -20,14 +20,16 @@ import Testing
     }
 
     @Test func cloudTranscriptionRecognizesAzerbaijaniNamesAndLocaleTags() {
-        #expect(CloudHearing.normalize("Azerbaijani", fallback: "en") == "az")
-        #expect(CloudHearing.normalize("Azeri", fallback: "en") == "az")
-        #expect(CloudHearing.normalize("az-AZ", fallback: "en") == "az")
+        for input in ["Azerbaijani", "azeri", "Azəri", "az-Latn", "az-AZ", "aze", "azj"] {
+            #expect(CloudHearing.normalize(input, fallback: "en") == "az")
+        }
+        #expect(CloudHearing.normalize("azb", fallback: "en") == "azb")
+        #expect(CloudHearing.normalize("not-a-language", fallback: "en") == "en")
     }
 
     @Test func azerbaijaniIsAvailableInVoicePicker() {
         #expect(VoiceCatalog.languages.contains { $0.key == "az" && $0.title == "Azərbaycan dili" })
-        #expect(VoiceCatalog.sample(for: "az").hasPrefix("Hamınıza təşəkkür edirəm."))
+        #expect(VoiceCatalog.sample(for: "az") == "Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək.")
         #expect(VoiceCatalog.key(for: "az_AZ") == "az")
         #expect(VoiceCatalog.key(for: "AZ-az") == "az")
     }
