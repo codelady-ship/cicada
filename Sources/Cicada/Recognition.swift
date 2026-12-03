@@ -192,6 +192,10 @@ enum Recognition {
                       background: Bool = false) async throws -> RecognitionStream {
         if let host { return try host(locale, drafts) }
         if cloudOnly { return cloudStream(speaking ? nil : locale) }
+        if !(await supportsOnDevice(locale)) {
+            if cloudHear != nil { return cloudStream(speaking ? nil : locale) }
+            throw unsupported(locale)
+        }
         if !legacy, #available(macOS 26, *) {
             return try await Analyzer.start(locale, drafts: drafts, confidence: confidence)
         }
