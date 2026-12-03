@@ -28,6 +28,8 @@ import Testing
     @Test func azerbaijaniIsAvailableInVoicePicker() {
         #expect(VoiceCatalog.languages.contains { $0.key == "az" && $0.title == "Azərbaycan dili" })
         #expect(VoiceCatalog.sample(for: "az").hasPrefix("Hamınıza təşəkkür edirəm."))
+        #expect(VoiceCatalog.key(for: "az_AZ") == "az")
+        #expect(VoiceCatalog.key(for: "AZ-az") == "az")
     }
 
     @Test func cjkJoinsWithoutSpaces() {
