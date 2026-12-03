@@ -16,6 +16,7 @@ import Testing
         #expect(targetLanguages.contains { $0.locale == "az" && $0.code == "az" })
         #expect(targetName("az") == "Azərbaycan dili")
         #expect(speakLocale(forLanguage: "az") == "az-AZ")
+        #expect(TranslationService.englishName("az") == "Azerbaijani")
     }
 
     @Test func cloudTranscriptionRecognizesAzerbaijaniNamesAndLocaleTags() {
