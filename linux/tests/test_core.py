@@ -402,6 +402,8 @@ class Hearing(Base):
         self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
         self.assertEqual([], voicemod.voices("az-AZ"))
         self.assertEqual([], voicemod.voices("az_AZ"))
+        self.assertIsNone(voicemod.default_voice("az-AZ"))
+        self.assertIsNone(voicemod.chosen(None, "az-AZ"))
         self.assertIsNone(voicemod.ming_language("az-AZ"))
         self.assertEqual("az", voicemod.key("AZ_az"))
         self.assertIn("az", voicemod.ROOM_LANGUAGES)
