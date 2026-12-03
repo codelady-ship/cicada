@@ -401,6 +401,7 @@ class Hearing(Base):
         self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
         self.assertEqual([], voicemod.voices("az-AZ"))
         self.assertIsNone(voicemod.ming_language("az-AZ"))
+        self.assertIn("az", voicemod.ROOM_LANGUAGES)
         self.assertTrue(voicemod.sample("az-AZ").startswith("Hamınıza təşəkkür edirəm."))
         self.assertEqual("01:05", support.clock(65.9))
         self.assertEqual("1:00:01", support.clock(3601.0))
