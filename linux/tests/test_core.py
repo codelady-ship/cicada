@@ -392,6 +392,13 @@ class Hearing(Base):
         self.assertEqual("en", support.from_system("en_GB.UTF-8"))
         self.assertEqual("Simplified Chinese", support.english_name("zh-CN"))
         self.assertEqual("Japanese", support.english_name("ja"))
+        self.assertIn(("Azərbaycan dili", "az"), support.SOURCES)
+        self.assertIn(("Azərbaycan dili", "az"), support.TARGETS)
+        self.assertEqual("az", support.normalize("az-AZ", "en"))
+        self.assertEqual("az", support.normalize("Azerbaijani", "en"))
+        self.assertEqual("az", support.normalize("Azeri", "en"))
+        self.assertEqual("Azerbaijani", support.english_name("az"))
+        self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
         self.assertEqual("01:05", support.clock(65.9))
         self.assertEqual("1:00:01", support.clock(3601.0))
 
