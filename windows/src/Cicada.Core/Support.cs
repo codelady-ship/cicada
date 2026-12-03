@@ -48,18 +48,21 @@ public static class Languages
     [
         new("English", "en"), new("日本語", "ja"), new("中文", "zh-CN"), new("한국어", "ko"),
         new("Español", "es"), new("Français", "fr"), new("Deutsch", "de"), new("Português", "pt"),
+        new("Azərbaycan dili", "az"),
     ];
 
     public static readonly Lang[] Targets =
     [
         new("简体中文", "zh-CN"), new("繁體中文", "zh-TW"), new("English", "en"), new("日本語", "ja"),
         new("한국어", "ko"), new("Español", "es"), new("Français", "fr"), new("Deutsch", "de"), new("Português", "pt"),
+        new("Azərbaycan dili", "az"),
     ];
 
     public static string EnglishName(string code) => code switch
     {
         "zh-CN" => "Simplified Chinese",
         "zh-TW" => "Traditional Chinese",
+        "az" => "Azerbaijani",
         _ => TryCulture(code)?.EnglishName ?? code,
     };
 
@@ -80,6 +83,7 @@ public static class Languages
         if (string.IsNullOrWhiteSpace(reported)) return fallback;
         var r = reported.Trim().Trim('.', '`', '"');
         var head = r.Split('-', '_')[0].ToLowerInvariant();
+        if (head is "azerbaijani" or "azeri") return "az";
         if (head is "zh" or "cmn" or "yue")
             return r.Contains("TW", StringComparison.OrdinalIgnoreCase) || r.Contains("Hant", StringComparison.OrdinalIgnoreCase) ? "zh-TW" : "zh-CN";
         return head.Length is 2 or 3 ? head : fallback;
