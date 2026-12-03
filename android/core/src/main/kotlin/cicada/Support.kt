@@ -39,16 +39,19 @@ object Languages {
     val sources = listOf(
         Lang("English", "en"), Lang("日本語", "ja"), Lang("中文", "zh-CN"), Lang("한국어", "ko"),
         Lang("Español", "es"), Lang("Français", "fr"), Lang("Deutsch", "de"), Lang("Português", "pt"),
+        Lang("Azərbaycan dili", "az"),
     )
 
     val targets = listOf(
         Lang("简体中文", "zh-CN"), Lang("繁體中文", "zh-TW"), Lang("English", "en"), Lang("日本語", "ja"),
         Lang("한국어", "ko"), Lang("Español", "es"), Lang("Français", "fr"), Lang("Deutsch", "de"), Lang("Português", "pt"),
+        Lang("Azərbaycan dili", "az"),
     )
 
     fun englishName(code: String): String = when (code) {
         "zh-CN" -> "Simplified Chinese"
         "zh-TW" -> "Traditional Chinese"
+        "az" -> "Azerbaijani"
         else -> Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).ifEmpty { code }
     }
 
@@ -72,6 +75,7 @@ object Languages {
         if (reported.isNullOrBlank()) return fallback
         val r = reported.trim().trim('.', '`', '"')
         val head = r.split('-', '_')[0].lowercase()
+        if (head == "azerbaijani" || head == "azeri") return "az"
         if (head == "zh" || head == "cmn" || head == "yue")
             return if (r.contains("TW", ignoreCase = true) || r.contains("Hant", ignoreCase = true)) "zh-TW" else "zh-CN"
         return if (head.length == 2 || head.length == 3) head else fallback
