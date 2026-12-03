@@ -75,7 +75,7 @@ object Languages {
         if (reported.isNullOrBlank()) return fallback
         val r = reported.trim().trim('.', '`', '"')
         val head = r.split('-', '_')[0].lowercase()
-        if (head == "azerbaijani" || head == "azeri") return "az"
+        if (head in setOf("azerbaijani", "azeri", "azəri", "aze", "azj")) return "az"
         if (head == "zh" || head == "cmn" || head == "yue")
             return if (r.contains("TW", ignoreCase = true) || r.contains("Hant", ignoreCase = true)) "zh-TW" else "zh-CN"
         return if (head.length == 2 || head.length == 3) head else fallback
