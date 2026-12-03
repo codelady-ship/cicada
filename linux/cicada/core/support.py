@@ -141,7 +141,7 @@ def normalize(reported: str | None, fallback: str) -> str:
         return fallback
     r = reported.strip().strip('.`"')
     head = r.replace("_", "-").split("-")[0].lower()
-    if head in ("azerbaijani", "azeri"):
+    if head in ("azerbaijani", "azeri", "azəri", "aze", "azj"):
         return "az"
     if head in ("zh", "cmn", "yue"):
         return "zh-TW" if "tw" in r.lower() or "hant" in r.lower() else "zh-CN"
