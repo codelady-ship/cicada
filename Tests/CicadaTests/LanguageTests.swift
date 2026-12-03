@@ -18,6 +18,12 @@ import Testing
         #expect(speakLocale(forLanguage: "az") == "az-AZ")
     }
 
+    @Test func cloudTranscriptionRecognizesAzerbaijaniNamesAndLocaleTags() {
+        #expect(CloudHearing.normalize("Azerbaijani", fallback: "en") == "az")
+        #expect(CloudHearing.normalize("Azeri", fallback: "en") == "az")
+        #expect(CloudHearing.normalize("az-AZ", fallback: "en") == "az")
+    }
+
     @Test func cjkJoinsWithoutSpaces() {
         #expect(joiner(for: "zh-CN") == "")
         #expect(joiner(for: "ja") == "")
