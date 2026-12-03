@@ -105,7 +105,7 @@ enum VoiceCatalog {
         case "fr": "Merci à tous. Regardons ensemble le calendrier de lancement."
         case "de": "Danke an alle. Schauen wir uns den Zeitplan für den Start an."
         case "pt": "Obrigado a todos. Vamos ver o cronograma de lançamento."
-        case "az": "Hamınıza təşəkkür edirəm. Gəlin işə salınma qrafikinə baxaq və mikrofon testlərinə kimin cavabdeh olduğunu müəyyən edək."
+        case "az": "Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək."
         default: "Thanks everyone. Let's look at the launch timeline and decide who owns the microphone tests."
         }
     }
