@@ -407,6 +407,7 @@ final class TranslationService {
         switch code {
         case "zh-CN": "Simplified Chinese"
         case "zh-TW": "Traditional Chinese"
+        case "az": "Azerbaijani"
         default: Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code
         }
     }
