@@ -12,7 +12,7 @@ object VoiceCatalog {
                            "es" to "Español", "fr" to "Français", "de" to "Deutsch", "pt" to "Português",
                            "az" to "Azərbaycan dili")
 
-    fun key(code: String): String = code.substringBefore('-').ifEmpty { "en" }
+    fun key(code: String): String = code.replace('_', '-').substringBefore('-').lowercase().ifEmpty { "en" }
 
     fun title(code: String): String = languages.firstOrNull { it.first == key(code) }?.second ?: code
 
