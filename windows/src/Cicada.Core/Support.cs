@@ -83,7 +83,7 @@ public static class Languages
         if (string.IsNullOrWhiteSpace(reported)) return fallback;
         var r = reported.Trim().Trim('.', '`', '"');
         var head = r.Split('-', '_')[0].ToLowerInvariant();
-        if (head is "azerbaijani" or "azeri") return "az";
+        if (head is "azerbaijani" or "azeri" or "azəri" or "aze" or "azj") return "az";
         if (head is "zh" or "cmn" or "yue")
             return r.Contains("TW", StringComparison.OrdinalIgnoreCase) || r.Contains("Hant", StringComparison.OrdinalIgnoreCase) ? "zh-TW" : "zh-CN";
         return head.Length is 2 or 3 ? head : fallback;
