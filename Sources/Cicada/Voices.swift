@@ -33,7 +33,8 @@ enum VoiceCatalog {
     ]
 
     static func key(for code: String) -> String {
-        let base = String(code.prefix(while: { $0 != "-" }))
+        let normalized = code.replacingOccurrences(of: "_", with: "-")
+        let base = String(normalized.prefix(while: { $0 != "-" })).lowercased()
         return base.isEmpty ? "en" : base
     }
 
