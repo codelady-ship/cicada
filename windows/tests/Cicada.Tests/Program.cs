@@ -670,7 +670,7 @@ static class Tests
         foreach (var reported in new[] { "az-AZ", "az-Latn", "Azerbaijani", "azeri", "Azəri", "aze", "azj" })
             Equal("az", Languages.Normalize(reported, "en"), $"Azerbaijani alias {reported}");
         Equal("azb", Languages.Normalize("azb", "en"), "Southern Azerbaijani remains distinct");
-        Equal("en", Languages.Normalize("not-a-language", "en"), "unknown language fallback");
+        Equal("en", Languages.Normalize("unknown-language", "en"), "unknown language fallback");
         Equal("Azerbaijani", Languages.EnglishName("az"), "Azerbaijani English name");
         Equal("az", Languages.FromSystem("az-AZ"), "Azerbaijani system locale");
         Equal("01:05", Languages.Clock(65.9), "clock"); Equal("1:00:01", Languages.Clock(3601), "clock hours");
@@ -2811,6 +2811,7 @@ static class Tests
         Equal("ming:US_Emma", VoiceCatalog.Chosen(system, "en", ling, true, windowsHasIt: false), "the service's voice where it doesn't");
         Equal(null, VoiceCatalog.MingLanguage("az-AZ"), "Azerbaijani is not advertised as a Ming language");
         Equal("az", VoiceCatalog.Key("az-AZ"), "Azerbaijani language key");
+        Equal("az", VoiceCatalog.Key("az_AZ"), "Azerbaijani underscore language key");
         Equal("Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək.", VoiceCatalog.Sample("az"), "Azerbaijani speech sample");
         Equal("ming:US_Emma", VoiceCatalog.Chosen(system, "en", ling, false, windowsHasIt: false), "even before the service is checked");
     }
