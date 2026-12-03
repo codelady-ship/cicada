@@ -9,6 +9,18 @@
       {
         "kind": "new",
         "platforms": [
+          "mac",
+          "windows",
+          "linux",
+          "android",
+          "ios"
+        ],
+        "title": "新增阿塞拜疆语，可作为听取语言或翻译目标。",
+        "text": "Mac、Windows、Linux、Android、iPhone 和 iPad 的语言列表都加入了 Azərbaycan dili。语音识别和朗读是否可用，仍取决于所选 AI 服务及设备支持的语言。"
+      },
+      {
+        "kind": "new",
+        "platforms": [
           "ios"
         ],
         "title": "iPhone 和 iPad 版开始公开测试，用 TestFlight 就能装。",
