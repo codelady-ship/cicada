@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 REPO = os.path.dirname(os.path.dirname(HERE))
 
-from cicada.core import jsonfmt, strings, support  # noqa: E402
+from cicada.core import jsonfmt, strings, support, voices as voicemod  # noqa: E402
 from cicada.core.audio import PcmAudioSource, Wav  # noqa: E402
 from cicada.core.ling import AUDIO_MODEL, INVALID, NOTES, TRANSLATE, AIKey, LingClient, LingError, Response  # noqa: E402
 from cicada.core.listen import ListenEngine, continues, join  # noqa: E402
@@ -399,6 +399,9 @@ class Hearing(Base):
         self.assertEqual("az", support.normalize("Azeri", "en"))
         self.assertEqual("Azerbaijani", support.english_name("az"))
         self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
+        self.assertEqual([], voicemod.voices("az-AZ"))
+        self.assertIsNone(voicemod.ming_language("az-AZ"))
+        self.assertTrue(voicemod.sample("az-AZ").startswith("Hamınıza təşəkkür edirəm."))
         self.assertEqual("01:05", support.clock(65.9))
         self.assertEqual("1:00:01", support.clock(3601.0))
 
