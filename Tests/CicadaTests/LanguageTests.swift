@@ -25,6 +25,11 @@ import Testing
         #expect(CloudHearing.normalize("az-AZ", fallback: "en") == "az")
     }
 
+    @Test func azerbaijaniIsAvailableInVoicePicker() {
+        #expect(VoiceCatalog.languages.contains { $0.key == "az" && $0.title == "Azərbaycan dili" })
+        #expect(VoiceCatalog.sample(for: "az").hasPrefix("Hamınıza təşəkkür edirəm."))
+    }
+
     @Test func cjkJoinsWithoutSpaces() {
         #expect(joiner(for: "zh-CN") == "")
         #expect(joiner(for: "ja") == "")
