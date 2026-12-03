@@ -206,6 +206,7 @@ enum Recognition {
 
     static func format(_ locale: String, drafts: Bool) async -> AVAudioFormat {
         if cloudOnly { return cloudStream(nil).format }
+        if !(await supportsOnDevice(locale)), cloudHear != nil { return cloudStream(locale).format }
         if !legacy, #available(macOS 26, *) {
             return await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [Analyzer.module(locale, drafts: drafts)])
                 ?? AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: false)!
