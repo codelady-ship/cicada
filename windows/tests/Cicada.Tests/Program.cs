@@ -665,6 +665,13 @@ static class Tests
         Equal("en", Languages.FromSystem("en-GB"), "system en");
         Equal("Simplified Chinese", Languages.EnglishName("zh-CN"), "english name");
         Equal("Japanese", Languages.EnglishName("ja"), "english name ja");
+        Check(Languages.Sources.Any(x => x.Code == "az" && x.Name == "Azərbaycan dili"), "Azerbaijani source option");
+        Check(Languages.Targets.Any(x => x.Code == "az" && x.Name == "Azərbaycan dili"), "Azerbaijani target option");
+        Equal("az", Languages.Normalize("az-AZ", "en"), "Azerbaijani locale");
+        Equal("az", Languages.Normalize("Azerbaijani", "en"), "Azerbaijani name");
+        Equal("az", Languages.Normalize("Azeri", "en"), "Azeri alias");
+        Equal("Azerbaijani", Languages.EnglishName("az"), "Azerbaijani English name");
+        Equal("az", Languages.FromSystem("az-AZ"), "Azerbaijani system locale");
         Equal("01:05", Languages.Clock(65.9), "clock"); Equal("1:00:01", Languages.Clock(3601), "clock hours");
     }
 
