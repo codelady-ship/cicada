@@ -2,7 +2,7 @@ from __future__ import annotations
 
 
 def key(code: str) -> str:
-    return (code or "en").split("-")[0].lower() or "en"
+    return (code or "en").replace("_", "-").split("-")[0].lower() or "en"
 
 
 def ming_language(code: str, config=None) -> str | None:
