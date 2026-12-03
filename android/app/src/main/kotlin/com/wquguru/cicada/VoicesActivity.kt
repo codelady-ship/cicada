@@ -76,8 +76,8 @@ class VoicesActivity : Activity() {
     private fun voiceRow(v: VoiceOption, chosen: String): View {
         val app = cicada
         val selected = v.id == chosen
-        val usable = if (v.id == VoiceCatalog.PHONE) app.voice.has(language) else app.ling.speaks
-        val row = ui.listRow(name(v), if (usable) VoicesActivity.summary(v) else if (v.id == VoiceCatalog.PHONE) L("手机不会读这个语言") else L("需要 key"),
+        val usable = v.id == VoiceCatalog.PHONE || app.ling.speaks
+        val row = ui.listRow(name(v), if (usable) VoicesActivity.summary(v) else L("需要 key"),
                              leading = playButton(v.id, selected, usable), trailing = radio(selected), chevron = false) {
             if (!usable) return@listRow
             app.settings.speakVoices[VoiceCatalog.key(language)] = v.id
