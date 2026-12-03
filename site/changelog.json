@@ -1,9 +1,9 @@
 [
   {
-    "version": "1.11.0",
-    "date": "2026-11-29",
-    "title": "iPhone 版公开测试，Mac 版通过公证",
-    "summary": "iPhone 和 iPad 版开始公开测试，用 TestFlight 就能装，还能听 X Space 等别的 app。Mac 版通过 Apple 公证，下载后双击就能打开。",
+    "version": "1.11.1",
+    "date": "2026-12-04",
+    "title": "新增阿塞拜疆语",
+    "summary": "Mac、Windows、Linux 和 Android 的语言列表现已支持阿塞拜疆语。实际语音识别和语音输出取决于所选 AI 服务及设备支持。",
     "image": null,
     "items": [
       {
@@ -12,12 +12,20 @@
           "mac",
           "windows",
           "linux",
-          "android",
-          "ios"
+          "android"
         ],
         "title": "新增阿塞拜疆语，可作为听取语言或翻译目标。",
-        "text": "Mac、Windows、Linux、Android、iPhone 和 iPad 的语言列表都加入了 Azərbaycan dili。语音识别和朗读是否可用，仍取决于所选 AI 服务及设备支持的语言。"
-      },
+        "text": "Mac、Windows、Linux 和 Android 的语言列表都加入了 Azərbaycan dili。语音识别和朗读是否可用，仍取决于所选 AI 服务及设备支持的语言。"
+      }
+    ]
+  },
+  {
+    "version": "1.11.0",
+    "date": "2026-11-29",
+    "title": "iPhone 版公开测试，Mac 版通过公证",
+    "summary": "iPhone 和 iPad 版开始公开测试，用 TestFlight 就能装，还能听 X Space 等别的 app。Mac 版通过 Apple 公证，下载后双击就能打开。",
+    "image": null,
+    "items": [
       {
         "kind": "new",
         "platforms": [
