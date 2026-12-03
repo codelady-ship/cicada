@@ -2808,6 +2808,9 @@ static class Tests
         var ling = new AppSettings().AIConfig();
         Equal("system", VoiceCatalog.Chosen(system, "en", ling, true, windowsHasIt: true), "kept where Windows has it");
         Equal("ming:US_Emma", VoiceCatalog.Chosen(system, "en", ling, true, windowsHasIt: false), "the service's voice where it doesn't");
+        Equal(null, VoiceCatalog.MingLanguage("az-AZ"), "Azerbaijani is not advertised as a Ming language");
+        Equal("az", VoiceCatalog.Key("az-AZ"), "Azerbaijani language key");
+        Check(VoiceCatalog.Sample("az").StartsWith("Hamınıza təşəkkür edirəm."), "Azerbaijani speech sample");
         Equal("ming:US_Emma", VoiceCatalog.Chosen(system, "en", ling, false, windowsHasIt: false), "even before the service is checked");
     }
 
