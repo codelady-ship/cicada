@@ -63,7 +63,7 @@ With an AI service connected, misheard names and terms are fixed on the spot: ho
 
 ### Live subtitles and language detection
 
-Cicada detects the spoken language within seconds and translates it into your system language; press `⌃⌥S` to switch display modes. The subtitle bar only appears when someone speaks and turns see-through under your pointer so it stays out of the way. On macOS 26 with Apple silicon, Cicada also re-listens on device to refine each line 15 to 30 seconds later, fixing typos and missed words. Azerbaijani (`az-AZ`) is available as a source language and `az` as a translation target on Mac, Windows, Linux, Android, iPhone and iPad. Actual speech recognition and voice output depend on the configured AI service and device support.
+Cicada detects the spoken language within seconds and translates it into your system language; press `⌃⌥S` to switch display modes. The subtitle bar only appears when someone speaks and turns see-through under your pointer so it stays out of the way. On macOS 26 with Apple silicon, Cicada also re-listens on device to refine each line 15 to 30 seconds later, fixing typos and missed words. Azerbaijani (`az-AZ`) is available as a source language and `az` as a translation target on Mac, Windows, Linux and Android. Actual speech recognition and voice output depend on the configured AI service and device support.
 
 ### In-person and hybrid meetings
 
