@@ -5,10 +5,17 @@ import Testing
     @Test(arguments: [
         ("zh-Hans-CN", "zh-CN"), ("zh-Hans-CA", "zh-CN"), ("zh-Hant-TW", "zh-TW"),
         ("zh-TW", "zh-TW"), ("zh-HK", "zh-TW"), ("zh-CN", "zh-CN"),
-        ("en-CA", "en"), ("ja-JP", "ja"), ("pt-BR", "pt"),
+        ("en-CA", "en"), ("ja-JP", "ja"), ("pt-BR", "pt"), ("az-AZ", "az"),
     ])
     func systemLanguageMapsToTranslationCode(id: String, code: String) {
         #expect(translationCode(forSystemLanguage: id) == code)
+    }
+
+    @Test func azerbaijaniIsAvailableForInputAndOutput() {
+        #expect(sourceLanguages.contains { $0.locale == "az-AZ" && $0.code == "az" })
+        #expect(targetLanguages.contains { $0.locale == "az" && $0.code == "az" })
+        #expect(targetName("az") == "Azərbaycan dili")
+        #expect(speakLocale(forLanguage: "az") == "az-AZ")
     }
 
     @Test func cjkJoinsWithoutSpaces() {
@@ -53,7 +60,8 @@ import Testing
 @Suite struct FollowSystemTests {
     @Test(arguments: [
         (["zh-Hans-CN"], "zh-CN"), (["en-US"], "en"), (["en-CA", "zh-Hans-CA"], "zh-CN"),
-        (["ja-JP", "zh-Hant-TW"], "zh-TW"), (["ja-JP", "en-US"], "ja"), ([String](), "zh-CN"),
+        (["ja-JP", "zh-Hant-TW"], "zh-TW"), (["ja-JP", "en-US"], "ja"), (["az-AZ"], "az"),
+        ([String](), "zh-CN"),
     ])
     func myLanguageIsChineseWhenListed(prefs: [String], mine: String) {
         #expect(myLanguage(systemLanguages: prefs) == mine)
