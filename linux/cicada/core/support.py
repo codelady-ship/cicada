@@ -83,9 +83,11 @@ class Log:
 
 
 SOURCES = [("English", "en"), ("日本語", "ja"), ("中文", "zh-CN"), ("한국어", "ko"),
-           ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt")]
+           ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt"),
+           ("Azərbaycan dili", "az")]
 TARGETS = [("简体中文", "zh-CN"), ("繁體中文", "zh-TW"), ("English", "en"), ("日本語", "ja"),
-           ("한국어", "ko"), ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt")]
+           ("한국어", "ko"), ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt"),
+           ("Azərbaycan dili", "az")]
 
 _ENGLISH = {"zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese", "zh": "Chinese", "en": "English",
             "ja": "Japanese", "ko": "Korean", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese",
@@ -139,6 +141,8 @@ def normalize(reported: str | None, fallback: str) -> str:
         return fallback
     r = reported.strip().strip('.`"')
     head = r.replace("_", "-").split("-")[0].lower()
+    if head in ("azerbaijani", "azeri"):
+        return "az"
     if head in ("zh", "cmn", "yue"):
         return "zh-TW" if "tw" in r.lower() or "hant" in r.lower() else "zh-CN"
     return head if len(head) in (2, 3) else fallback
