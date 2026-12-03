@@ -403,6 +403,13 @@ object Tests {
         equal("en", Languages.fromSystem("en-GB"), "system en")
         equal("Simplified Chinese", Languages.englishName("zh-CN"), "english name")
         equal("Japanese", Languages.englishName("ja"), "english name ja")
+        check(Languages.sources.any { it.code == "az" && it.name == "Azərbaycan dili" }, "Azerbaijani source option")
+        check(Languages.targets.any { it.code == "az" && it.name == "Azərbaycan dili" }, "Azerbaijani target option")
+        equal("az", Languages.normalize("az-AZ", "en"), "Azerbaijani locale")
+        equal("az", Languages.normalize("Azerbaijani", "en"), "Azerbaijani name")
+        equal("az", Languages.normalize("Azeri", "en"), "Azeri alias")
+        equal("Azerbaijani", Languages.englishName("az"), "Azerbaijani English name")
+        equal("az", Languages.fromSystem("az-AZ"), "Azerbaijani system locale")
         equal("01:05", Languages.clock(65.9), "clock"); equal("1:00:01", Languages.clock(3601.0), "clock hours")
     }
 
