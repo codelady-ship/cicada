@@ -387,6 +387,10 @@ class SettingsWindow(Gtk.Window):
                         [(c, names.get(c, c)) for c in voicemod.ROOM_LANGUAGES], s.speakTo, set_to)
         voice = Gtk.ComboBoxText()
         voice.set_size_request(170, -1)
+        preview_button = ui.button(L("试听"), lambda: preview(), "outline")
+        voice_hint = ui.helper(L("这种语言还没有可用的声音"), Palette.tertiary)
+        voice_hint.set_no_show_all(True)
+        voice_hint.hide()
         clone_slot = Gtk.EventBox()
 
         def fill_clone():
@@ -398,11 +402,17 @@ class SettingsWindow(Gtk.Window):
             code = app.speak.target
             voice.handler_block_by_func(set_voice) if getattr(voice, "_wired", False) else None
             voice.remove_all()
-            for v, n, tags in voicemod.voices(code, app.ling.config()):
+            options = voicemod.voices(code, app.ling.config())
+            for v, n, tags in options:
                 voice.append(v, "%s · %s" % (n, "、".join(L(t) for t in tags)))
-            if voice_reference.exists() and app.ling.usable and voicemod.clones(app.ling.config()):
+            has_clone = voice_reference.exists() and app.ling.usable and voicemod.clones(app.ling.config())
+            if has_clone:
                 voice.append(voicemod.CLONE, L("我自己的声音"))
+            available = bool(options) or has_clone
             voice.set_active_id(app.speak.voice(code) or "")
+            voice.set_sensitive(available)
+            preview_button.set_sensitive(available)
+            voice_hint.set_visible(not available)
             if getattr(voice, "_wired", False):
                 voice.handler_unblock_by_func(set_voice)
             fill_clone()
@@ -428,7 +438,10 @@ class SettingsWindow(Gtk.Window):
                 p = Player(None)
                 start, n = time.monotonic(), 0
                 try:
-                    for pcm in app.speak.speech(text, code, voice=app.speak.voice(code) or "US_Emma"):
+                    voice_id = app.speak.voice(code)
+                    if voice_id is None:
+                        return
+                    for pcm in app.speak.speech(text, code, voice=voice_id):
                         n += len(pcm)
                         p.write(pcm)
                     p.drain()
@@ -439,7 +452,7 @@ class SettingsWindow(Gtk.Window):
                     p.close()
             threading.Thread(target=run, daemon=True).start()
         self._preview_voice = preview
-        voice_box = ui.hbox(8, voice, ui.button(L("试听"), preview, "outline"))
+        voice_box = ui.vbox(4, ui.hbox(8, voice, preview_button), voice_hint)
         self.voice_box = voice_box
         combos.extend([mine, theirs, voice])
         for title, control, sub in ((L("我说"), mine, None),
