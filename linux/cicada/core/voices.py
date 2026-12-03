@@ -20,7 +20,7 @@ _CATALOG = {
 }
 _OTHER = [("US_Emma", "Emma", ["女"]), ("UK_George", "George", ["男"])]
 
-ROOM_LANGUAGES = ["en", "zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de"]
+ROOM_LANGUAGES = ["en", "zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de", "az"]
 
 
 def voices(code: str, config=None) -> list:
