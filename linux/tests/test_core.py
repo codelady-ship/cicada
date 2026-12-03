@@ -394,9 +394,10 @@ class Hearing(Base):
         self.assertEqual("Japanese", support.english_name("ja"))
         self.assertIn(("Azərbaycan dili", "az"), support.SOURCES)
         self.assertIn(("Azərbaycan dili", "az"), support.TARGETS)
-        self.assertEqual("az", support.normalize("az-AZ", "en"))
-        self.assertEqual("az", support.normalize("Azerbaijani", "en"))
-        self.assertEqual("az", support.normalize("Azeri", "en"))
+        for reported in ("az-AZ", "az-Latn", "Azerbaijani", "azeri", "Azəri", "aze", "azj"):
+            self.assertEqual("az", support.normalize(reported, "en"), reported)
+        self.assertEqual("azb", support.normalize("azb", "en"))
+        self.assertEqual("en", support.normalize("not-a-language", "en"))
         self.assertEqual("Azerbaijani", support.english_name("az"))
         self.assertEqual("az", support.from_system("az_AZ.UTF-8"))
         self.assertEqual([], voicemod.voices("az-AZ"))
@@ -404,7 +405,7 @@ class Hearing(Base):
         self.assertIsNone(voicemod.ming_language("az-AZ"))
         self.assertEqual("az", voicemod.key("AZ_az"))
         self.assertIn("az", voicemod.ROOM_LANGUAGES)
-        self.assertTrue(voicemod.sample("az-AZ").startswith("Hamınıza təşəkkür edirəm."))
+        self.assertEqual("Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək.", voicemod.sample("az-AZ"))
         self.assertEqual("01:05", support.clock(65.9))
         self.assertEqual("1:00:01", support.clock(3601.0))
 
