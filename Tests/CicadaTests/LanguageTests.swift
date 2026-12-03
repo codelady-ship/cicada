@@ -24,7 +24,7 @@ import Testing
             #expect(CloudHearing.normalize(input, fallback: "en") == "az")
         }
         #expect(CloudHearing.normalize("azb", fallback: "en") == "azb")
-        #expect(CloudHearing.normalize("not-a-language", fallback: "en") == "en")
+        #expect(CloudHearing.normalize("unknown-language", fallback: "en") == "en")
     }
 
     @Test func azerbaijaniIsAvailableInVoicePicker() {
