@@ -90,6 +90,7 @@ enum CloudHearing {
         guard let reported, !reported.trimmingCharacters(in: .whitespaces).isEmpty else { return fallback }
         let r = reported.trimmingCharacters(in: CharacterSet(charactersIn: " .`\""))
         let head = r.replacingOccurrences(of: "_", with: "-").split(separator: "-").first.map { $0.lowercased() } ?? ""
+        if ["azerbaijani", "azeri"].contains(head) { return "az" }
         if ["zh", "cmn", "yue"].contains(head) {
             return r.lowercased().contains("tw") || r.lowercased().contains("hant") ? "zh-TW" : "zh-CN"
         }
