@@ -23,7 +23,7 @@ public static class VoiceCatalog
 {
     public const string SystemId = "system", MingPrefix = "ming:", CloudPrefix = "cloud:";
 
-    public static string Key(string code) { var b = code.Split('-')[0]; return b.Length == 0 ? "en" : b; }
+    public static string Key(string code) { var b = code.Replace('_', '-').Split('-')[0].ToLowerInvariant(); return b.Length == 0 ? "en" : b; }
 
     public static string? MingLanguage(string code) => Key(code) is "ja" or "ko" or "de" or "fr" or "es" ? Key(code) : null;
 
