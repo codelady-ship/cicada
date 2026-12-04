@@ -5,10 +5,16 @@ import Testing
     @Test(arguments: [
         ("zh-Hans-CN", "zh-CN"), ("zh-Hans-CA", "zh-CN"), ("zh-Hant-TW", "zh-TW"),
         ("zh-TW", "zh-TW"), ("zh-HK", "zh-TW"), ("zh-CN", "zh-CN"),
-        ("en-CA", "en"), ("ja-JP", "ja"), ("pt-BR", "pt"), ("az-AZ", "az"),
+        ("en-CA", "en"), ("ja-JP", "ja"), ("pt-BR", "pt"), ("az-AZ", "az"), ("az_Latn_AZ", "az"), ("AZ-az", "az"),
     ])
     func systemLanguageMapsToTranslationCode(id: String, code: String) {
         #expect(translationCode(forSystemLanguage: id) == code)
+    }
+
+    @Test func cloudFallbackIsNotReportedAsAnInstalledSpeechModel() {
+        #expect(Recognition.fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: true) == .cloudMayBeAvailable)
+        #expect(Recognition.fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: false) == .unsupported)
+        #expect(Recognition.fallbackStatus(onDeviceSupported: true, cloudCallbackAvailable: true) == .installed)
     }
 
     @Test func azerbaijaniIsAvailableForInputAndOutput() {
@@ -20,7 +26,7 @@ import Testing
     }
 
     @Test func cloudTranscriptionRecognizesAzerbaijaniNamesAndLocaleTags() {
-        for input in ["Azerbaijani", "azeri", "Azəri", "az-Latn", "az-AZ", "aze", "azj"] {
+        for input in ["Azerbaijani", "azeri", "Azəri", "az-Latn", "az-AZ", "az_Latn_AZ", "AZ-az", "aze", "azj"] {
             #expect(CloudHearing.normalize(input, fallback: "en") == "az")
         }
         #expect(CloudHearing.normalize("azb", fallback: "en") == "azb")
