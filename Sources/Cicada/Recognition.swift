@@ -65,7 +65,12 @@ enum Recognition {
         return try await RecordTrack.start(locale, format: format)
     }
 
-    enum ModelStatus { case installed, downloadable, unsupported }
+    enum ModelStatus { case installed, downloadable, cloudMayBeAvailable, unsupported }
+
+    static func fallbackStatus(onDeviceSupported: Bool, cloudCallbackAvailable: Bool) -> ModelStatus {
+        if onDeviceSupported { return .installed }
+        return cloudCallbackAvailable ? .cloudMayBeAvailable : .unsupported
+    }
 
     static var isAvailable: Bool {
         if host != nil || cloudOnly { return true }
@@ -139,7 +144,8 @@ enum Recognition {
         if !legacy, #available(macOS 26, *) {
             switch await AssetInventory.status(forModules: [Analyzer.module(locale)]) {
             case .installed: return .installed
-            case .unsupported: return cloudHear == nil ? .unsupported : .installed
+            case .unsupported:
+                return fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: cloudHear != nil)
             default: return .downloadable
             }
         }
