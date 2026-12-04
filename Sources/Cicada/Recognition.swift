@@ -127,7 +127,7 @@ enum Recognition {
     }
 
     static func installedLocales() async -> Set<String> {
-        if cloudOnly { return Set(sourceLanguages.map(\.locale)) }
+        if cloudOnly { return [] }
         let local: Set<String>
         if !legacy, #available(macOS 26, *) {
             let installed = dictationModel ? await DictationTranscriber.installedLocales : await SpeechTranscriber.installedLocales
@@ -135,6 +135,12 @@ enum Recognition {
         } else {
             local = Set(sourceLanguages.map(\.locale).filter { LegacyStream.onDevice($0) })
         }
+        return local
+    }
+
+    static func availableLocales() async -> Set<String> {
+        if cloudOnly { return Set(sourceLanguages.map(\.locale)) }
+        let local = await installedLocales()
         return cloudHear == nil ? local : local.union(sourceLanguages.map(\.locale))
     }
 
