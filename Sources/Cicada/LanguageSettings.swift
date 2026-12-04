@@ -127,7 +127,8 @@ struct LanguageSettings: View {
 
     private var heardDetail: String {
         if case .fixed = settings.sourceMode { return L("只按这种语言识别；若使用云端识别，是否支持取决于当前 AI 服务") }
-        let fallback = Recognition.cloudOnly ? L("说话后自动听出是哪种语言") : L("从已安装的语音模型里挑最有把握的")
+        let fallback = Recognition.cloudOnly ? L("说话后自动听出是哪种语言；云端是否支持取决于当前 AI 服务")
+            : L("优先使用已安装的本地语音模型；云端备用是否支持取决于当前 AI 服务")
         return model.listen.activeLang.map { L("现在听出是 \($0.name)") } ?? fallback
     }
 
