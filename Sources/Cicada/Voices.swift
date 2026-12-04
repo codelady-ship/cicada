@@ -33,6 +33,7 @@ enum VoiceCatalog {
     ]
 
     static func key(for code: String) -> String {
+        if isAzerbaijani(code) { return "az" }
         let normalized = code.replacingOccurrences(of: "_", with: "-")
         let base = String(normalized.prefix(while: { $0 != "-" })).lowercased()
         return base.isEmpty ? "en" : base
@@ -65,7 +66,7 @@ enum VoiceCatalog {
         let k = key(for: language)
         let prefix = language.hasPrefix("zh-TW") ? "zh-TW" : k == "zh" ? "zh-CN" : k
         let all = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.hasPrefix(prefix) && !$0.voiceTraits.contains(.isNoveltyVoice)
+            (k == "az" ? isAzerbaijani($0.language) : $0.language.hasPrefix(prefix)) && !$0.voiceTraits.contains(.isNoveltyVoice)
                 && !$0.voiceTraits.contains(.isPersonalVoice)
         }
         var out: [VoiceOption] = []

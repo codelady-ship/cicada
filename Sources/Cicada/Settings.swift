@@ -216,20 +216,23 @@ final class AppSettings: ObservableObject {
 
     init() {
         if let s = defaults.string(forKey: "sourceMode"), s != "auto",
-           let lang = sourceLanguages.first(where: { $0.locale == s }) {
+           let lang = sourceLanguages.first(where: { $0.locale == (isAzerbaijani(s) ? "az-AZ" : s) }) {
             sourceMode = .fixed(lang)
         } else {
             sourceMode = .auto
         }
-        target = defaults.string(forKey: "target") ?? "system"
+        let savedTarget = defaults.string(forKey: "target") ?? "system"
+        target = isAzerbaijani(savedTarget) ? "az" : savedTarget
         subtitles = defaults.string(forKey: "subtitles") ?? "both"
         notesLanguage = defaults.string(forKey: "notesLanguage") ?? "mine"
         speakEnabled = defaults.bool(forKey: "speakEnabled")
         speakConfirmed = defaults.object(forKey: "speakConfirmed") as? Bool ?? defaults.bool(forKey: "speakEnabled")
-        speakFrom = defaults.string(forKey: "speakFrom")
+        let savedSpeakFrom = defaults.string(forKey: "speakFrom")
             ?? speakLocale(forLanguage: Cicada.myLanguage(systemLanguages: Locale.preferredLanguages))
+        speakFrom = isAzerbaijani(savedSpeakFrom) ? "az-AZ" : savedSpeakFrom
         speakHandsFree = defaults.bool(forKey: "speakHandsFree")
-        speakTo = defaults.string(forKey: "speakTo") ?? "room"
+        let savedSpeakTo = defaults.string(forKey: "speakTo") ?? "room"
+        speakTo = isAzerbaijani(savedSpeakTo) ? "az" : savedSpeakTo
         speakOutput = defaults.string(forKey: "speakOutput") ?? ""
         autoSystemMic = defaults.object(forKey: "autoSystemMic") as? Bool ?? true
         speakMic = defaults.string(forKey: "speakMic") ?? ""
@@ -237,7 +240,8 @@ final class AppSettings: ObservableObject {
         recordAudio = defaults.object(forKey: "recordAudio") as? Bool ?? true
         exportOn = defaults.bool(forKey: "exportOn")
         exportFolder = defaults.string(forKey: "exportFolder") ?? ""
-        importLanguage = defaults.string(forKey: "importLanguage") ?? "auto"
+        let savedImportLanguage = defaults.string(forKey: "importLanguage") ?? "auto"
+        importLanguage = isAzerbaijani(savedImportLanguage) ? "az-AZ" : savedImportLanguage
         importNotes = defaults.object(forKey: "importNotes") as? Bool ?? true
         overlayAuto = defaults.object(forKey: "overlayAuto") as? Bool ?? true
         overlayHideAfter = defaults.object(forKey: "overlayHideAfter") as? Double ?? 4

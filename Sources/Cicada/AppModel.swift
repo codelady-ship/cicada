@@ -258,6 +258,10 @@ final class AppModel: ObservableObject {
         translator.onFixes = { [weak self] text, edits in self?.fixes.received(text, edits) }
         fixes.onLineFixed = { [weak self] id, line in self?.lineFixed(id, line) }
         fixes.onChange = { [weak self] in self?.objectWillChange.send() }
+        Recognition.cloudConfigured = { [weak self] in
+            guard let ling = self?.ling else { return false }
+            return ling.hearsAudio || ling.transcribes
+        }
         Recognition.cloudHear = { [weak self] wav, seconds, locale in
             guard let self else { return nil }
             let hint = sourceLanguages.first { $0.locale == locale }?.code
@@ -391,7 +395,7 @@ final class AppModel: ObservableObject {
     func pickLanguage(_ lang: Lang) { listen.pickLanguage(lang) }
     func retryModel() { listen.retryModel() }
     func startCloud() { listen.startCloud(); refresh() }
-    func stopCloud() { listen.stopCloud(); refresh() }
+    func stopCloud() { Task { await listen.stopCloud(); refresh() } }
     func declineCloud() {
         debugLog("cloud: offer declined")
         cloudDeclined = true
@@ -424,7 +428,7 @@ final class AppModel: ObservableObject {
         summary = settings.listensToRoom ? L("麦克风 · \(listen.languageSummary())")
             : settings.hearsBoth ? L("电脑和麦克风 · \(listen.languageSummary())") : listen.languageSummary()
         candidates = listen.candidates
-        installed = listen.availableLocales
+        installed = listen.installedLocales
         let ask = listen.asksLanguage ? listen.askChoices : []
         if ask != languageAsk { languageAsk = ask }
         let fetch = listen.downloading.map { ModelFetch(name: $0.lang.name, since: $0.since, background: $0.background) }

@@ -41,7 +41,8 @@ final class ListenEngine {
     var languageConfirmed: Bool { detection.confirmed }
     var detecting: Bool { detection.checking }
     private(set) var candidates: [Lang] = []
-    private(set) var availableLocales: Set<String> = []
+    private(set) var installedLocales: Set<String> = []
+    private var recognitionRequest = 0
     private(set) var fetchingModel: (lang: Lang, progress: Progress)?
     private var fetchFailed: Set<String> = []
     var simulatedModels: Set<String>?
@@ -61,7 +62,7 @@ final class ListenEngine {
 
     private struct CloudSession {
         var replaced: (lang: Lang?, confirmed: Bool)
-        let awaiting: Lang?
+        var awaiting: Lang?
         let via: (provider: AIProvider.Kind?, server: Bool)
         var lang: Lang?
         var failures = 0
@@ -196,33 +197,40 @@ final class ListenEngine {
     // MARK: Models
 
     func shareModels(from main: ListenEngine) {
-        availableLocales = main.availableLocales
-        candidates = main.candidates
+        installedLocales = main.installedLocales
+        updateCandidates()
     }
 
     func refreshInstalledLocales() async {
-        availableLocales = await Recognition.availableLocales()
-        if let simulatedModels { availableLocales.formIntersection(simulatedModels) }
-        candidates = sourceLanguages.filter { availableLocales.contains($0.locale) }
-        debugLog("available recognition locales: \(availableLocales.sorted()) candidates=\(candidates.map(\.locale))")
-        if cloudListening { cloudModelArrived() }
+        installedLocales = await Recognition.installedLocales()
+        if let simulatedModels { installedLocales.formIntersection(simulatedModels) }
+        updateCandidates()
+        debugLog("installed speech models: \(installedLocales.sorted()) candidates=\(candidates.map(\.locale))")
+        if cloudListening { await cloudModelArrived() }
         onStateChange?()
         fetchSecondModel()
     }
 
+    private func updateCandidates() {
+        let available = Recognition.availableLocales(installed: installedLocales,
+                                                      cloudActive: cloudService != nil && (Recognition.cloudOnly || serverHears))
+        candidates = sourceLanguages.filter { available.contains($0.locale) }
+    }
+
     private func fetchSecondModel(besides starting: Lang? = nil) {
-        guard !Recognition.cloudOnly, sourceMode == .auto, fetchingModel == nil, candidates.count < 2 else { return }
+        guard !Recognition.cloudOnly, sourceMode == .auto, fetchingModel == nil,
+              sourceLanguages.filter({ installedLocales.contains($0.locale) }).count < 2 else { return }
         let last = UserDefaults.standard.string(forKey: "lastDetected")
         let busy = starting ?? (isRunning ? activeLang : nil)
         guard let lang = likelySourceLanguages(last: last, systemLanguages: systemLanguages).first(where: {
-            !availableLocales.contains($0.locale) && !fetchFailed.contains($0.locale) && $0 != busy
+            !installedLocales.contains($0.locale) && !fetchFailed.contains($0.locale) && $0 != busy
         }) else { return }
         fetchingModel = (lang, Progress())
         downloads[lang.locale] = (lang, Date())
         Task { [weak self] in
             var ok = false
             do {
-                if await Recognition.status(lang.locale) == .unsupported {
+                if await Recognition.localStatus(lang.locale) == .unsupported {
                     debugLog("model fetch: \(lang.locale) unsupported")
                 } else {
                     try await Recognition.install(lang.locale) { progress in
@@ -232,7 +240,7 @@ final class ListenEngine {
                     }
                     if let delay = self?.simulatedFetchDelay, delay > 0 { try await Task.sleep(for: .seconds(delay)) }
                     if let fail = self?.simulatedModelFailure { throw ModelProblem.simulated(fail) }
-                    ok = true
+                    ok = await Recognition.localStatus(lang.locale) == .installed
                 }
             } catch {
                 debugLog("model fetch \(lang.locale) failed: \(error)")
@@ -286,6 +294,7 @@ final class ListenEngine {
         cloud = nil
         cloudBack = nil
         serverFellBack = false
+        updateCandidates()
         startedAt = Date()
         updateHold()
         debugLog("listen start mode=\(sourceMode) target=\(resolvedTarget)")
@@ -537,7 +546,7 @@ final class ListenEngine {
             setStatus(L("正在下载 \(lang.name) 语音模型…"))
             try await Task.sleep(for: .milliseconds(300))
         }
-        let status = await Recognition.status(lang.locale)
+        let status = await Recognition.localStatus(lang.locale)
         if status == .installed {
             if simulatedModels?.insert(lang.locale).inserted == true { await refreshInstalledLocales() }
             return
@@ -548,6 +557,7 @@ final class ListenEngine {
         if downloads[lang.locale] == nil { downloads[lang.locale] = (lang, Date()) }
         defer { if fetchingModel?.lang != lang { downloads[lang.locale] = nil } }
         try await Recognition.install(lang.locale) { _ in self.setStatus(L("正在下载 \(lang.name) 语音模型…")) }
+        guard await Recognition.localStatus(lang.locale) == .installed else { throw Recognition.unsupported(lang.locale) }
         simulatedModels?.insert(lang.locale)
         await refreshInstalledLocales()
     }
@@ -559,7 +569,31 @@ final class ListenEngine {
             if !cloudListening { startCloud() }
             return
         }
-        if cloudListening { debugLog("cloud: off, \(lang.locale) on this Mac") }
+        recognitionRequest += 1
+        let request = recognitionRequest
+        let requestGeneration = generation
+        let localStatus = await Recognition.localStatus(lang.locale)
+        guard isRunning, request == recognitionRequest, requestGeneration == generation else { return }
+        if case .fixed(let current) = sourceMode, current != lang { return }
+        if case .fixed = sourceMode, localStatus == .unsupported, cloudService != nil, !serverFellBack {
+            activeLang = lang
+            if !cloudListening { startCloud() }
+            return
+        }
+        if cloudListening {
+            guard localStatus != .unsupported else { return }
+            if localStatus == .downloadable {
+                cloud?.awaiting = lang
+                do {
+                    try await ensureModel(for: lang)
+                } catch {
+                    guard requestGeneration == generation, request == recognitionRequest else { return }
+                    debugLog("model for \(lang.locale) unavailable while listening in the cloud: \(error)")
+                }
+                return
+            }
+            debugLog("cloud: off, \(lang.locale) on this Mac")
+        }
         cloud = nil
         generation += 1
         let gen = generation
@@ -615,11 +649,15 @@ final class ListenEngine {
                     Task { await switchTranscriber(to: lang, replaySeconds: replaySeconds) }
                     return
                 }
-                setStatus(Recognition.needsUser(error) ? error.localizedDescription : L("没能下载 \(lang.name) 语音模型"))
+                if localStatus == .unsupported || Recognition.needsUser(error) {
+                    setStatus(error.localizedDescription)
+                } else {
+                    setStatus(L("没能下载 \(lang.name) 语音模型"))
+                }
                 return
             }
             guard isRunning, gen == generation else { return }
-            let stream = try await Recognition.start(lang.locale, drafts: true, confidence: true)
+            let stream = try await Recognition.start(lang.locale, drafts: true, confidence: true, allowCloud: false)
             guard isRunning, gen == generation else {
                 await stream.cancel()
                 return
@@ -1042,9 +1080,10 @@ final class ListenEngine {
                         debugLog("cloud: own service failed 3 times, back to this Mac for this meeting")
                         self.serverFellBack = true
                         if self.cloud?.replaced.lang == nil { self.cloud?.replaced = (self.activeLang, false) }
-                        self.stopCloud()
-                        self.setStatus(L("\(self.cloudService ?? "AI") 连不上 · 字幕改用本机识别"))
-                    } else if !Recognition.cloudOnly { self.stopCloud() }
+                        if await self.stopCloud() {
+                            self.setStatus(L("\(self.cloudService ?? "AI") 连不上 · 字幕改用本机识别"))
+                        }
+                    } else if !Recognition.cloudOnly { await self.stopCloud() }
                     else { self.setStatus(CloudHearing.trouble(error, service: self.cloudService ?? "AI")) }
                 }
                 return nil
@@ -1062,27 +1101,70 @@ final class ListenEngine {
         setStatus(L("\(cloudService ?? "AI") 在听"))
     }
 
-    func stopCloud() {
-        guard let back = cloud?.replaced, !Recognition.cloudOnly else { return }
-        let lang = back.lang ?? activeLang
-        debugLog("cloud: off, back to \(lang?.locale ?? "nothing")")
+    @discardableResult
+    func stopCloud() async -> Bool {
+        guard let back = cloud?.replaced, !Recognition.cloudOnly else { return false }
+        let preferred: Lang?
+        if case .fixed(let fixed) = sourceMode { preferred = fixed } else { preferred = back.lang ?? activeLang }
+        let gen = generation
+        let mode = sourceMode
+        var local: Lang?
+        let choices = [preferred].compactMap { $0 } + (mode == .auto ? candidates : [])
+        for lang in choices where installedLocales.contains(lang.locale) {
+            if await Recognition.localStatus(lang.locale) == .installed {
+                local = lang
+                break
+            }
+        }
+        guard gen == generation, mode == sourceMode else { return false }
+        guard let lang = local else {
+            endUnavailableCloudSession(preferred)
+            return false
+        }
+        serverFellBack = true
+        updateCandidates()
+        debugLog("cloud: off, back to \(lang.locale)")
         cloud = nil
         generation += 1
-        detection.setConfirmed(back.confirmed)
+        detection.setConfirmed(back.confirmed && lang == back.lang)
         updateHold()
         onStateChange?()
-        guard let lang else { return }
         Task { await switchTranscriber(to: lang) }
+        return true
+    }
+
+    private func endUnavailableCloudSession(_ lang: Lang?) {
+        cloud = nil
+        generation += 1
+        router.detach()
+        resultsTask?.cancel()
+        resultsTask = nil
+        if let stream = recognizer { Task { await stream.cancel() } }
+        recognizer = nil
+        if let lang { setStatus(Recognition.unsupported(lang.locale).localizedDescription) }
+        onStateChange?()
     }
 
     func aiServiceChanged() {
-        guard let via = cloud?.via else { return }
+        updateCandidates()
+        guard let via = cloud?.via else {
+            if Recognition.cloudOnly, isRunning, recognizer == nil { startCloud() }
+            return
+        }
         let provider = translator?.ling.provider.id
-        guard provider != via.provider || (via.server && !Recognition.serverPreferred) else { return }
+        guard cloudService == nil || provider != via.provider || (via.server && !Recognition.serverPreferred) else { return }
+        if Recognition.cloudOnly {
+            endUnavailableCloudSession(activeLang)
+            if cloudService != nil {
+                startCloud()
+            } else {
+                setStatus(CloudHearing.trouble(LingClient.Failure.noKey, service: provider?.rawValue ?? "AI"))
+            }
+            return
+        }
         debugLog("cloud: the AI service changed (\(via.provider?.rawValue ?? "?") → \(provider?.rawValue ?? "?")), back to this Mac")
-        stopCloud()
+        Task { await stopCloud() }
     }
-
 
     private var cloudHint: String? {
         if case .fixed(let lang) = sourceMode { return lang.code }
@@ -1102,26 +1184,31 @@ final class ListenEngine {
         }
     }
 
-    private func cloudModelArrived() {
+    private func cloudModelArrived() async {
         guard !serverHears else { return }
-        guard let awaiting = cloud?.awaiting, availableLocales.contains(awaiting.locale) else { return }
-        let want: Lang
-        if case .fixed(let lang) = sourceMode {
-            want = lang
-        } else if let heard = cloud?.lang, availableLocales.contains(heard.locale) {
-            want = heard
-        } else {
-            want = awaiting
-        }
-        guard availableLocales.contains(want.locale) else { return }
-        debugLog("cloud: \(awaiting.locale) is on the Mac, back to \(want.locale) here")
+        guard let cloud else { return }
+        let mode = sourceMode
+        let fixed: Lang?
+        if case .fixed(let lang) = mode { fixed = lang } else { fixed = nil }
+        guard let want = Self.localReturnLanguage(installed: installedLocales, awaiting: cloud.awaiting,
+                                                  heard: cloud.lang, fixed: fixed) else { return }
+        let gen = generation
+        guard await Recognition.localStatus(want.locale) == .installed,
+              gen == generation, self.cloud?.lang == cloud.lang, sourceMode == mode else { return }
+        debugLog("cloud: \(want.locale) is on the Mac, back to local recognition")
         cloudBack = (cloudService ?? "AI", Date())
-        let confirmed = cloud?.lang == want
-        cloud = nil
+        let confirmed = cloud.lang == want
+        self.cloud = nil
         generation += 1
         detection.setConfirmed(confirmed)
         updateHold()
         Task { await switchTranscriber(to: want) }
+    }
+
+    nonisolated static func localReturnLanguage(installed: Set<String>, awaiting: Lang?, heard: Lang?, fixed: Lang?) -> Lang? {
+        guard let awaiting, installed.contains(awaiting.locale) else { return nil }
+        let desired = fixed ?? heard ?? awaiting
+        return installed.contains(desired.locale) ? desired : nil
     }
 
     // MARK: Translation

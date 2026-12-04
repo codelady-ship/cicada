@@ -11,10 +11,26 @@ import Testing
         #expect(translationCode(forSystemLanguage: id) == code)
     }
 
-    @Test func cloudFallbackIsNotReportedAsAnInstalledSpeechModel() {
-        #expect(Recognition.fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: true) == .cloudMayBeAvailable)
-        #expect(Recognition.fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: false) == .unsupported)
-        #expect(Recognition.fallbackStatus(onDeviceSupported: true, cloudCallbackAvailable: true) == .installed)
+    @Test func cloudFallbackRequiresAConfiguredAudioProvider() {
+        #expect(Recognition.statusForUnsupportedLocale(cloudConfigured: false) == .unsupported)
+        #expect(Recognition.statusForUnsupportedLocale(cloudConfigured: true) == .cloudMayBeAvailable)
+    }
+
+    @Test func cloudCandidatesDoNotChangeInstalledModels() {
+        let installed: Set<String> = ["en-US"]
+        #expect(Recognition.availableLocales(installed: installed, cloudActive: false) == installed)
+        let available = Recognition.availableLocales(installed: installed, cloudActive: true)
+        #expect(available.contains("az-AZ"))
+        #expect(!installed.contains("az-AZ"))
+    }
+
+    @Test func cloudDetectionReturnsLocallyOnlyWhenTheRequiredModelIsInstalled() {
+        let az = sourceLanguages.first { $0.code == "az" }!
+        #expect(ListenEngine.localReturnLanguage(installed: [], awaiting: english, heard: az, fixed: nil) == nil)
+        #expect(ListenEngine.localReturnLanguage(installed: ["en-US"], awaiting: english, heard: az, fixed: nil) == nil)
+        #expect(ListenEngine.localReturnLanguage(installed: ["en-US"], awaiting: english, heard: az, fixed: az) == nil)
+        #expect(ListenEngine.localReturnLanguage(installed: ["en-US", "az-AZ"], awaiting: english, heard: az, fixed: nil) == az)
+        #expect(ListenEngine.localReturnLanguage(installed: ["en-US"], awaiting: english, heard: nil, fixed: nil) == english)
     }
 
     @Test func azerbaijaniIsAvailableForInputAndOutput() {
@@ -26,14 +42,26 @@ import Testing
     }
 
     @Test func cloudTranscriptionRecognizesAzerbaijaniNamesAndLocaleTags() {
-        for input in ["Azerbaijani", "azeri", "Azəri", "az-Latn", "az-AZ", "az_Latn_AZ", "AZ-az", "aze", "azj"] {
+        for input in ["Azerbaijani", "azeri", "Azəri", "az-Latn", "az-AZ", "az_AZ", "az-Latn-AZ", "az_Latn_AZ", "AZ-az", "aze", "azj"] {
             #expect(CloudHearing.normalize(input, fallback: "en") == "az")
+            #expect(translationCode(forSystemLanguage: input) == "az")
+            #expect(speakLocale(forLanguage: input) == "az-AZ")
+            #expect(VoiceCatalog.key(for: input) == "az")
         }
         #expect(CloudHearing.normalize("azb", fallback: "en") == "azb")
         #expect(CloudHearing.normalize("unknown-language", fallback: "en") == "en")
     }
 
+    @Test func azerbaijaniTranscriptsPreserveUnicodeAndSkipSameLanguageTranslation() {
+        let phrase = "Ülkər, işığı söndür və çölə çıx."
+        let heard = CloudHearing.transcript(phrase, reported: "azj", hint: nil, target: "az", seconds: 4)
+        #expect(heard == CloudHeard(lang: "az", original: phrase, translation: phrase))
+        #expect(followSystemTarget(source: "en", systemLanguages: ["az-Latn-AZ", "en-US"]) == "az")
+        #expect(followSystemTarget(source: "az", systemLanguages: ["az-Latn-AZ", "en-US"]) == "en")
+    }
+
     @Test func azerbaijaniIsAvailableInVoicePicker() {
+        #expect(VoiceCatalog.ming(for: "az-AZ").isEmpty)
         #expect(VoiceCatalog.languages.contains { $0.key == "az" && $0.title == "Azərbaycan dili" })
         #expect(VoiceCatalog.sample(for: "az") == "Hamınıza təşəkkür edirəm. Gəlin buraxılış cədvəlinə baxaq və mikrofon testlərinə kimin cavabdeh olacağını müəyyən edək.")
         #expect(VoiceCatalog.key(for: "az_AZ") == "az")
@@ -127,5 +155,7 @@ import Testing
                                       systemLanguages: ["zh-Hans-CN"]) == en)
         #expect(initialSourceLanguage(candidates: [en], last: nil,
                                       systemLanguages: ["zh-Hans-CN"]) == en)
+        let de = sourceLanguages.first { $0.code == "de" }!
+        #expect(initialSourceLanguage(candidates: [de], last: "az_AZ", systemLanguages: ["az-Latn-AZ"]) == de)
     }
 }

@@ -18,6 +18,10 @@ enum Recognition {
 
     nonisolated(unsafe) static var cloudHear: (@MainActor @Sendable (_ wav: Data, _ seconds: Double, _ locale: String?) async -> CloudHeard?)?
 
+    @MainActor static var cloudConfigured: (() -> Bool)?
+
+    @MainActor static var canHearInCloud: Bool { cloudHear != nil && cloudConfigured?() == true }
+
     nonisolated(unsafe) static var host: ((_ locale: String, _ drafts: Bool) throws -> RecognitionStream)?
 
     static var legacy: Bool {
@@ -66,11 +70,6 @@ enum Recognition {
     }
 
     enum ModelStatus { case installed, downloadable, cloudMayBeAvailable, unsupported }
-
-    static func fallbackStatus(onDeviceSupported: Bool, cloudCallbackAvailable: Bool) -> ModelStatus {
-        if onDeviceSupported { return .installed }
-        return cloudCallbackAvailable ? .cloudMayBeAvailable : .unsupported
-    }
 
     static var isAvailable: Bool {
         if host != nil || cloudOnly { return true }
@@ -138,39 +137,42 @@ enum Recognition {
         return local
     }
 
-    static func availableLocales() async -> Set<String> {
-        if cloudOnly { return Set(sourceLanguages.map(\.locale)) }
-        let local = await installedLocales()
-        return cloudHear == nil ? local : local.union(sourceLanguages.map(\.locale))
+    static func availableLocales(installed: Set<String>, cloudActive: Bool) -> Set<String> {
+        guard cloudActive else { return installed }
+        return installed.union(sourceLanguages.map(\.locale))
     }
 
     static func status(_ locale: String) async -> ModelStatus {
+        let local = await localStatus(locale)
+        guard local == .unsupported else { return local }
+        let configured = await canHearInCloud
+        return statusForUnsupportedLocale(cloudConfigured: configured)
+    }
+
+    static func statusForUnsupportedLocale(cloudConfigured: Bool) -> ModelStatus {
+        cloudConfigured ? .cloudMayBeAvailable : .unsupported
+    }
+
+    static func localStatus(_ locale: String) async -> ModelStatus {
         if host != nil { return .installed }
-        if cloudOnly { return .cloudMayBeAvailable }
-        if !(await supportsOnDevice(locale)) {
-            return fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: cloudHear != nil)
-        }
+        if cloudOnly { return .unsupported }
         if !legacy, #available(macOS 26, *) {
             switch await AssetInventory.status(forModules: [Analyzer.module(locale)]) {
             case .installed: return .installed
             case .unsupported:
-                return fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: cloudHear != nil)
+                return .unsupported
             default: return .downloadable
             }
         }
-        return .installed
+        return LegacyStream.onDevice(locale) ? .installed : .unsupported
     }
 
     static func install(_ locale: String, progress: @MainActor (Progress) -> Void = { _ in }) async throws {
-        if host != nil || cloudOnly { return }
-        if !(await supportsOnDevice(locale)) {
-            if cloudHear != nil { return }
-            throw unsupported(locale)
-        }
+        if host != nil { return }
+        guard await localStatus(locale) != .unsupported else { throw unsupported(locale) }
         if !legacy, #available(macOS 26, *) {
             let t = Analyzer.module(locale)
             if await AssetInventory.status(forModules: [t]) == .unsupported {
-                if cloudHear != nil { return }
                 throw unsupported(locale)
             }
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
@@ -204,11 +206,11 @@ enum Recognition {
     }
 
     static func start(_ locale: String, drafts: Bool, confidence: Bool = false, speaking: Bool = false,
-                      background: Bool = false) async throws -> RecognitionStream {
+                      background: Bool = false, allowCloud: Bool = true) async throws -> RecognitionStream {
         if let host { return try host(locale, drafts) }
-        if cloudOnly { return cloudStream(speaking ? nil : locale) }
-        if !(await supportsOnDevice(locale)) {
-            if cloudHear != nil { return cloudStream(speaking ? nil : locale) }
+        let local = await localStatus(locale)
+        if local == .unsupported {
+            if allowCloud, await canHearInCloud { return cloudStream(speaking ? nil : locale) }
             throw unsupported(locale)
         }
         if !legacy, #available(macOS 26, *) {
@@ -221,7 +223,7 @@ enum Recognition {
 
     static func format(_ locale: String, drafts: Bool) async -> AVAudioFormat {
         if cloudOnly { return cloudStream(nil).format }
-        if !(await supportsOnDevice(locale)), cloudHear != nil { return cloudStream(locale).format }
+        if !(await supportsOnDevice(locale)), await canHearInCloud { return cloudStream(locale).format }
         if !legacy, #available(macOS 26, *) {
             return await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [Analyzer.module(locale, drafts: drafts)])
                 ?? AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: false)!
@@ -235,17 +237,20 @@ enum Recognition {
     }
 
     static func cloudStream(_ locale: String?) -> CloudStream {
-        CloudStream { wav, seconds in await cloudHear?(wav, seconds, locale) }
+        CloudStream { wav, seconds in
+            guard await canHearInCloud else { return nil }
+            return await cloudHear?(wav, seconds, locale)
+        }
     }
 
     static func transcribe(_ buffers: [AVAudioPCMBuffer], locale: String) async -> (text: String, confidence: Double, letters: Int)? {
-        guard !cloudOnly, await status(locale) == .installed else { return nil }
+        guard !cloudOnly, await localStatus(locale) == .installed else { return nil }
         let gated = legacy
         if gated {
             guard await LegacyStream.Gate.enterClip() else { return nil }
         }
         defer { if gated { LegacyStream.Gate.leaveClip() } }
-        guard let stream = try? await start(locale, drafts: false, confidence: true) else { return nil }
+        guard let stream = try? await start(locale, drafts: false, confidence: true, allowCloud: false) else { return nil }
         let collector = Task { () -> [Piece] in
             var out: [Piece] = []
             do { for try await p in stream.results where p.isFinal { out.append(p) } } catch {}

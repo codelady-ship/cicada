@@ -33,7 +33,15 @@ let targetLanguages: [Lang] = [
     .init(name: "Azərbaycan dili", locale: "az", code: "az"),
 ]
 
+func isAzerbaijani(_ value: String) -> Bool {
+    let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        .replacingOccurrences(of: "_", with: "-")
+    guard let base = normalized.split(separator: "-").first else { return false }
+    return ["az", "aze", "azj", "azerbaijani", "azeri", "azəri"].contains(base)
+}
+
 func translationCode(forSystemLanguage id: String) -> String {
+    if isAzerbaijani(id) { return "az" }
     let locale = Locale(identifier: id)
     let lang = locale.language.languageCode?.identifier ?? "en"
     guard lang == "zh" else { return lang }
@@ -58,7 +66,8 @@ func followSystemTarget(source: String?, systemLanguages prefs: [String]) -> Str
 func likelySourceLanguages(last: String?, systemLanguages prefs: [String]) -> [Lang] {
     var out: [Lang] = []
     func add(_ lang: Lang?) { if let lang, !out.contains(lang) { out.append(lang) } }
-    add(sourceLanguages.first { $0.locale == last })
+    let lastLocale = last.map { isAzerbaijani($0) ? "az-AZ" : $0 }
+    add(sourceLanguages.first { $0.locale == lastLocale })
     for id in prefs {
         let code = translationCode(forSystemLanguage: id)
         add(sourceLanguages.first { $0.code == (code.hasPrefix("zh") ? "zh-CN" : code) })
@@ -73,12 +82,13 @@ func initialSourceLanguage(candidates: [Lang], last: String?, systemLanguages pr
     if let last, let lang = candidates.first(where: { $0.locale == last }) { return lang }
     let likely = likelySourceLanguages(last: last, systemLanguages: prefs)
     return likely.first(where: { candidates.contains($0) })
-        ?? likely.first
         ?? candidates.first
+        ?? likely.first
         ?? sourceLanguages[0]
 }
 
 func speakLocale(forLanguage code: String) -> String {
+    if isAzerbaijani(code) { return "az-AZ" }
     if code.hasPrefix("zh") { return "zh-CN" }
     return sourceLanguages.first { $0.code == code }?.locale ?? "en-US"
 }

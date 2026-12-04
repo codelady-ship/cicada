@@ -321,7 +321,9 @@ final class SpeakEngine {
         let lang = settings.speakFromLang
         guard analyzerLocale != lang.locale || analyzerFormat == nil else { return }
         do {
-            try await Recognition.install(lang.locale) { _ in self.onStatus?(L("正在下载 \(lang.name) 语音模型…")) }
+            if await Recognition.status(lang.locale) != .cloudMayBeAvailable {
+                try await Recognition.install(lang.locale) { _ in self.onStatus?(L("正在下载 \(lang.name) 语音模型…")) }
+            }
             analyzerFormat = await Recognition.format(lang.locale, drafts: true)
             analyzerLocale = lang.locale
             debugLog("speak transcriber ready locale=\(lang.locale)")
@@ -718,7 +720,12 @@ final class SpeakEngine {
     // MARK: Voice output
 
     private func voice(for code: String, identifier: String? = nil) -> AVSpeechSynthesisVoice? {
-        if let identifier, let v = AVSpeechSynthesisVoice(identifier: identifier) { return v }
+        if let identifier, let v = AVSpeechSynthesisVoice(identifier: identifier),
+           !isAzerbaijani(code) || isAzerbaijani(v.language) { return v }
+        if isAzerbaijani(code) {
+            return AVSpeechSynthesisVoice.speechVoices().filter { isAzerbaijani($0.language) }
+                .max { $0.quality.rawValue < $1.quality.rawValue }
+        }
         let lang = code == "zh-CN" ? "zh-CN" : code == "zh-TW" ? "zh-TW" : code
         let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang) }
         return voices.max(by: { $0.quality.rawValue < $1.quality.rawValue }) ?? AVSpeechSynthesisVoice(language: lang)
@@ -732,7 +739,9 @@ final class SpeakEngine {
 
     private func synthesize(_ text: String, language: String, voiceID: String?) async -> [AVAudioPCMBuffer] {
         let u = AVSpeechUtterance(string: text)
-        u.voice = voice(for: language, identifier: voiceID)
+        let selected = voice(for: language, identifier: voiceID)
+        if isAzerbaijani(language), selected == nil { return [] }
+        u.voice = selected
         return await SpeechWriter.write(u, with: synth)
     }
 

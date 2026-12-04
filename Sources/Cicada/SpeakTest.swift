@@ -486,8 +486,12 @@ final class SpeakTester: ObservableObject {
         let synth = AVSpeechSynthesizer()
         let u = AVSpeechUtterance(string: text)
         let lang = locale.hasPrefix("zh") ? "zh-CN" : locale
-        u.voice = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == lang && !$0.voiceTraits.contains(.isNoveltyVoice) }
-            .max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: lang)
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter {
+            (isAzerbaijani(lang) ? isAzerbaijani($0.language) : $0.language == lang) && !$0.voiceTraits.contains(.isNoveltyVoice)
+        }
+        let selected = voices.max { $0.quality.rawValue < $1.quality.rawValue }
+        if isAzerbaijani(lang), selected == nil { return [] }
+        u.voice = selected ?? AVSpeechSynthesisVoice(language: lang)
         let buffers = await SpeechWriter.write(u, with: synth)
         _ = synth
         return buffers
