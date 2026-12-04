@@ -424,7 +424,7 @@ final class AppModel: ObservableObject {
         summary = settings.listensToRoom ? L("麦克风 · \(listen.languageSummary())")
             : settings.hearsBoth ? L("电脑和麦克风 · \(listen.languageSummary())") : listen.languageSummary()
         candidates = listen.candidates
-        installed = listen.installedLocales
+        installed = listen.availableLocales
         let ask = listen.asksLanguage ? listen.askChoices : []
         if ask != languageAsk { languageAsk = ask }
         let fetch = listen.downloading.map { ModelFetch(name: $0.lang.name, since: $0.since, background: $0.background) }
