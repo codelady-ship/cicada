@@ -41,7 +41,7 @@ final class ListenEngine {
     var languageConfirmed: Bool { detection.confirmed }
     var detecting: Bool { detection.checking }
     private(set) var candidates: [Lang] = []
-    private(set) var installedLocales: Set<String> = []
+    private(set) var availableLocales: Set<String> = []
     private(set) var fetchingModel: (lang: Lang, progress: Progress)?
     private var fetchFailed: Set<String> = []
     var simulatedModels: Set<String>?
@@ -196,15 +196,15 @@ final class ListenEngine {
     // MARK: Models
 
     func shareModels(from main: ListenEngine) {
-        installedLocales = main.installedLocales
+        availableLocales = main.availableLocales
         candidates = main.candidates
     }
 
     func refreshInstalledLocales() async {
-        installedLocales = await Recognition.installedLocales()
-        if let simulatedModels { installedLocales.formIntersection(simulatedModels) }
-        candidates = sourceLanguages.filter { installedLocales.contains($0.locale) }
-        debugLog("installed speech models: \(installedLocales.sorted()) candidates=\(candidates.map(\.locale))")
+        availableLocales = await Recognition.availableLocales()
+        if let simulatedModels { availableLocales.formIntersection(simulatedModels) }
+        candidates = sourceLanguages.filter { availableLocales.contains($0.locale) }
+        debugLog("available recognition locales: \(availableLocales.sorted()) candidates=\(candidates.map(\.locale))")
         if cloudListening { cloudModelArrived() }
         onStateChange?()
         fetchSecondModel()
@@ -215,7 +215,7 @@ final class ListenEngine {
         let last = UserDefaults.standard.string(forKey: "lastDetected")
         let busy = starting ?? (isRunning ? activeLang : nil)
         guard let lang = likelySourceLanguages(last: last, systemLanguages: systemLanguages).first(where: {
-            !installedLocales.contains($0.locale) && !fetchFailed.contains($0.locale) && $0 != busy
+            !availableLocales.contains($0.locale) && !fetchFailed.contains($0.locale) && $0 != busy
         }) else { return }
         fetchingModel = (lang, Progress())
         downloads[lang.locale] = (lang, Date())
@@ -1104,16 +1104,16 @@ final class ListenEngine {
 
     private func cloudModelArrived() {
         guard !serverHears else { return }
-        guard let awaiting = cloud?.awaiting, installedLocales.contains(awaiting.locale) else { return }
+        guard let awaiting = cloud?.awaiting, availableLocales.contains(awaiting.locale) else { return }
         let want: Lang
         if case .fixed(let lang) = sourceMode {
             want = lang
-        } else if let heard = cloud?.lang, installedLocales.contains(heard.locale) {
+        } else if let heard = cloud?.lang, availableLocales.contains(heard.locale) {
             want = heard
         } else {
             want = awaiting
         }
-        guard installedLocales.contains(want.locale) else { return }
+        guard availableLocales.contains(want.locale) else { return }
         debugLog("cloud: \(awaiting.locale) is on the Mac, back to \(want.locale) here")
         cloudBack = (cloudService ?? "AI", Date())
         let confirmed = cloud?.lang == want
