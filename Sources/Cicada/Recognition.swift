@@ -139,8 +139,11 @@ enum Recognition {
     }
 
     static func status(_ locale: String) async -> ModelStatus {
-        if host != nil || cloudOnly { return .installed }
-        if !(await supportsOnDevice(locale)) { return cloudHear == nil ? .unsupported : .installed }
+        if host != nil { return .installed }
+        if cloudOnly { return .cloudMayBeAvailable }
+        if !(await supportsOnDevice(locale)) {
+            return fallbackStatus(onDeviceSupported: false, cloudCallbackAvailable: cloudHear != nil)
+        }
         if !legacy, #available(macOS 26, *) {
             switch await AssetInventory.status(forModules: [Analyzer.module(locale)]) {
             case .installed: return .installed
