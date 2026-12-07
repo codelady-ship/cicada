@@ -660,6 +660,7 @@ static class Tests
         Equal("zh-CN", Languages.Normalize("cmn", "en"), "cmn");
         Equal("en", Languages.Normalize("en-US", "ja"), "en-US");
         Equal("ja", Languages.Normalize("", "ja"), "empty falls back");
+        Equal("Azerbaijani", Languages.EnglishName("az"), "az English name");
         Equal("zh-TW", Languages.FromSystem("zh-Hant-HK"), "system zh-Hant");
         Equal("zh-CN", Languages.FromSystem("zh-CN"), "system zh-CN");
         Equal("en", Languages.FromSystem("en-GB"), "system en");
