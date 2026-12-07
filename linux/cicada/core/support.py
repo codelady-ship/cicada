@@ -83,16 +83,19 @@ class Log:
 
 
 SOURCES = [("English", "en"), ("日本語", "ja"), ("中文", "zh-CN"), ("한국어", "ko"),
-           ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt")]
+           ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt"),
+           ("Azərbaycan dili", "az")]
 TARGETS = [("简体中文", "zh-CN"), ("繁體中文", "zh-TW"), ("English", "en"), ("日本語", "ja"),
-           ("한국어", "ko"), ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt")]
+           ("한국어", "ko"), ("Español", "es"), ("Français", "fr"), ("Deutsch", "de"), ("Português", "pt"),
+           ("Azərbaycan dili", "az")]
 
 _ENGLISH = {"zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese", "zh": "Chinese", "en": "English",
             "ja": "Japanese", "ko": "Korean", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese",
             "it": "Italian", "ru": "Russian", "ar": "Arabic", "hi": "Hindi", "th": "Thai", "vi": "Vietnamese",
             "id": "Indonesian", "ms": "Malay", "tr": "Turkish", "nl": "Dutch", "pl": "Polish", "sv": "Swedish",
             "uk": "Ukrainian", "he": "Hebrew", "el": "Greek", "cs": "Czech", "da": "Danish", "fi": "Finnish",
-            "no": "Norwegian", "hu": "Hungarian", "ro": "Romanian", "yue": "Cantonese"}
+            "no": "Norwegian", "hu": "Hungarian", "ro": "Romanian", "yue": "Cantonese",
+            "az": "Azerbaijani"}
 
 
 def english_name(code: str) -> str:

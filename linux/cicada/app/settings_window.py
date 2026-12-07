@@ -85,6 +85,7 @@ PREVIEW = {
     "ja": "これは相手に聞こえる声です。", "ko": "상대방에게 들리는 목소리입니다.",
     "es": "Esta es la voz que oirán los demás.", "fr": "Voici la voix que les autres entendront.",
     "de": "So klingt die Stimme, die die anderen hören.",
+    "az": "Bu, digərlərinin eşidəcəyi səsdir.",
 }
 SHORTCUTS = {"toggle": ("cicada", "<Super><Shift>c", "Super + Shift + C"),
              "speak": ("cicada-speak", "<Super><Shift>s", "Super + Shift + S")}
