@@ -101,6 +101,7 @@ struct CloudHearingTests {
         #expect(CloudHearing.transcript("회의는 금요일입니다.", reported: nil, hint: nil, target: "zh-CN", seconds: 2)?.lang == "ko")
         #expect(CloudHearing.transcript("Hola a todos.", reported: "spanish", hint: nil, target: "zh-CN", seconds: 2)?.lang == "es")
         #expect(CloudHearing.transcript("Bonjour.", reported: "fr", hint: nil, target: "zh-CN", seconds: 2)?.lang == "fr")
+        #expect(CloudHearing.transcript("Salam, hamıya.", reported: "Azerbaijani", hint: nil, target: "zh-CN", seconds: 2)?.lang == "az")
         let same = CloudHearing.transcript("周五发布。", reported: "zh", hint: nil, target: "zh-CN", seconds: 2)
         #expect(same?.translation == "周五发布。")
         #expect(CloudHearing.transcript("  ", reported: nil, hint: nil, target: "en", seconds: 1) == nil)
