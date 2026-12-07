@@ -398,6 +398,7 @@ object Tests {
         equal("zh-CN", Languages.normalize("cmn", "en"), "cmn")
         equal("en", Languages.normalize("en-US", "ja"), "en-US")
         equal("ja", Languages.normalize("", "ja"), "empty falls back")
+        equal("Azerbaijani", Languages.englishName("az"), "az English name")
         equal("zh-TW", Languages.fromSystem("zh-Hant-HK"), "system zh-Hant")
         equal("zh-CN", Languages.fromSystem("zh-CN"), "system zh-CN")
         equal("en", Languages.fromSystem("en-GB"), "system en")
