@@ -8,7 +8,7 @@ const WORDS = {
   ja: { brand: "Cicada", min: (n) => `${n} 分`, made: "Cicada が作成したバイリンガル議事録。" },
   ko: { brand: "Cicada", min: (n) => `${n}분`, made: "Cicada가 만든 이중 언어 회의록." },
 };
-const LANG_NAMES = { zh: "中文", en: "English", ja: "日本語", ko: "한국어", es: "Español", fr: "Français", de: "Deutsch", ru: "Русский", pt: "Português", it: "Italiano", ar: "العربية", th: "ไทย", vi: "Tiếng Việt", id: "Bahasa Indonesia" };
+const LANG_NAMES = { zh: "中文", en: "English", ja: "日本語", ko: "한국어", es: "Español", fr: "Français", de: "Deutsch", ru: "Русский", pt: "Português", az: "Azərbaycan dili", it: "Italiano", ar: "العربية", th: "ไทย", vi: "Tiếng Việt", id: "Bahasa Indonesia" };
 
 export function pickLang(request) {
   const url = new URL(request.url);
